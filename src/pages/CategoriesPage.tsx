@@ -26,7 +26,7 @@ export default function CategoriesPage() {
         { label: "QSFP-DD (400G)", to: "/produits/liste?ff=QSFP-DD", isNew: true, desc: "Data Center Interconnect" },
         { label: "QSFP28 (100G)", to: "/produits/liste?ff=QSFP28", desc: "SR4, LR4, CWDM4, PSM4" },
         { label: "QSFP+ (40G)", to: "/produits/liste?ff=QSFP%2B", desc: "BiDi & Quad-fiber solutions" },
-        { label: "Câblage Direct", to: "/produits/liste?segment=cables-dac-aoc", desc: "DAC & AOC (0.5m à 100m)" },
+        { label: t('categories.directCabling'), to: "/produits/liste?segment=cables-dac-aoc", desc: "DAC & AOC (0.5m à 100m)" },
       ],
     },
   ];
@@ -34,7 +34,7 @@ export default function CategoriesPage() {
   return (
     <>
       <Helmet>
-        <title>Catégories | Vaonix</title>
+        <title>{t('categories.pageTitle')} | Vaonix</title>
       </Helmet>
 
       <div className="min-h-screen flex flex-col bg-white">
@@ -47,14 +47,14 @@ export default function CategoriesPage() {
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                 <div className="flex items-center gap-3 text-brand font-bold mb-4">
                   <Zap className="w-5 h-5 fill-brand" />
-                  <span className="uppercase tracking-[0.2em] text-xs">Infrastructure Réseau</span>
+                  <span className="uppercase tracking-[0.2em] text-xs">{t('categories.networkInfra')}</span>
                 </div>
                 {/* Nouveau titre simplifié */}
                 <h1 className="text-4xl font-bold text-slate-900 mb-4">
-                  Catégories
+                  {t('categories.heroTitle')}
                 </h1>
                 <p className="text-lg text-slate-500 max-w-2xl">
-                  Sélectionnez votre type de module pour accéder aux références compatibles.
+                  {t('categories.heroSubtitle')}
                 </p>
               </motion.div>
             </div>
@@ -108,15 +108,15 @@ export default function CategoriesPage() {
                     <ShieldCheck className="w-6 h-6 text-green-600" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900">Compatibilité Universelle</h4>
-                    <p className="text-sm text-slate-500 italic">Codage EEPROM sur mesure pour plus de 50 constructeurs.</p>
+                    <h4 className="font-bold text-slate-900">{t('categories.universalCompatibility')}</h4>
+                    <p className="text-sm text-slate-500 italic">{t('categories.eepromCustom')}</p>
                   </div>
                 </div>
                 <Link
                   to="/produits/liste"
                   className="bg-slate-900 text-white px-8 py-3 rounded-xl font-bold flex items-center gap-3 hover:bg-brand transition-all"
                 >
-                  CATALOGUE COMPLET
+                  {t('categories.fullCatalog')}
                   <ArrowRight className="w-5 h-5" />
                 </Link>
               </div>

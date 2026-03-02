@@ -5,7 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 type View = "comparison" | "SFP" | "SFP+" | "QSFP" | "QSFP-DD";
 
 const ComparisonTable: React.FC = () => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [view, setView] = useState<View>("comparison");
 
   const handleHeaderClick = (format: Exclude<View, "comparison">) => {
@@ -14,7 +14,7 @@ const ComparisonTable: React.FC = () => {
 
   const comparisonData = [
     {
-      feature: language === 'fr' ? "Débits disponibles" : "Available speeds",
+      feature: t('comparison.availableSpeeds'),
       SFP: "100M / 1G",
       "SFP+": "10G",
       "SFP28": "10G / 25G",
@@ -23,16 +23,16 @@ const ComparisonTable: React.FC = () => {
       OSFP: "400G / 800G / 1.6Tb",
     },
     {
-      feature: language === 'fr' ? "Canaux par module (Densité)" : "Channels per module (Density)",
-      SFP: language === 'fr' ? "1 lien" : "1 link",
-      "SFP+": language === 'fr' ? "1 lien" : "1 link",
-      "SFP28": language === 'fr' ? "1 lien" : "1 link",
+      feature: t('comparison.channelsPerModule'),
+      SFP: `1 ${t('comparison.link')}`,
+      "SFP+": `1 ${t('comparison.link')}`,
+      "SFP28": `1 ${t('comparison.link')}`,
       QSFP: "4 × 10/25G",
       "QSFP-DD": "8 × 25/50/100G",
       OSFP: "8 × 50/100/200G",
     },
     {
-      feature: language === 'fr' ? "Distances typiques" : "Typical distances",
+      feature: t('comparison.typicalDistances'),
       SFP: "550 m to 80 km",
       "SFP+": "300 m to 80 km",
       "SFP28": "100 m to 40 km",
@@ -41,7 +41,7 @@ const ComparisonTable: React.FC = () => {
       OSFP: "100 m to 2 km (DR4/FR4)",
     },
     {
-      feature: t('language') === 'fr' ? "Connecteur" : "Connector",
+      feature: t('comparison.connectorLabel'),
       SFP: "LC duplex",
       "SFP+": "LC duplex",
       "SFP28": "LC duplex",
@@ -59,66 +59,71 @@ const ComparisonTable: React.FC = () => {
       OSFP: "800G/1.6Tb / HPC / AI",
     },
     {
-      feature: language === 'fr' ? "Applications typiques" : "Typical applications",
-      SFP: language === 'fr' ? "Accès, CPE" : "Access, CPE",
+      feature: t('comparison.typicalApplications'),
+      SFP: `${t('comparison.access')}, CPE`,
       "SFP+": "Aggregation, Metro",
-      "SFP28": language === 'fr' ? "Serveurs, ToR 25G" : "Servers, 25G ToR",
+      "SFP28": t('comparison.serversToR'),
       QSFP: "Spine/Leaf",
       "QSFP-DD": "Core DC, Cloud",
       OSFP: "AI Clusters, Supercomputing",
     },
   ];
 
+  const columns = [
+    t('comparison.columns.type'),
+    t('comparison.columns.speed'),
+    t('comparison.columns.distance'),
+    t('comparison.columns.wavelength'),
+    t('comparison.columns.fiber'),
+    t('comparison.columns.typicalUsage'),
+  ];
+
   const detailedByFormat: any = {
     SFP: {
-      title: language === 'fr' ? "SFP 1G – Détails des variantes" : "SFP 1G – Variant Details",
-      subtitle: language === 'fr'
-        ? "Modules 1G pour accès, CPE et collecte. Idéals pour les réseaux d'entreprise et opérateurs."
-        : "1G modules for access, CPE and collection. Ideal for enterprise and operator networks.",
-      ctaLabel: language === 'fr' ? "Voir tous les modules SFP 1G" : "View all SFP 1G modules",
+      title: t('comparison.sfp.title'),
+      subtitle: t('comparison.sfp.subtitle'),
+      ctaLabel: t('comparison.sfp.cta'),
       ctaHref: "/collections/sfp-1g",
-      columns: language === 'fr'
-        ? ["Type", "Débit", "Distance", "Longueur d’onde", "Fibre", "Usage typique"]
-        : ["Type", "Speed", "Distance", "Wavelength", "Fiber", "Typical usage"],
+      columns,
       rows: [
         {
           type: "SFP 1000BASE-SX",
           debit: "1G",
           distance: "220–550 m",
           lambda: "850 nm",
-          fibre: language === 'fr' ? "Multimode" : "Multimode",
-          usage: language === 'fr' ? "Datacenter, intra-baie" : "Datacenter, intra-rack",
+          fibre: t('comparison.fiber.multimode'),
+          usage: t('comparison.usage.datacenterIntraRack'),
         },
         {
           type: "SFP 1000BASE-LX",
           debit: "1G",
           distance: "10 km",
           lambda: "1310 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
-          usage: language === 'fr' ? "Accès entreprise, collecte" : "Enterprise access, collection",
+          fibre: t('comparison.fiber.singleMode'),
+          usage: t('comparison.usage.enterpriseAccess'),
         },
         {
           type: "SFP 1000BASE-ZX",
           debit: "1G",
           distance: "40–80 km",
           lambda: "1550 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
-          usage: language === 'fr' ? "Boucles opérateur longue distance" : "Long-distance operator loops",
+          fibre: t('comparison.fiber.singleMode'),
+          usage: t('comparison.usage.longDistanceLoops'),
         },
         {
           type: "SFP BiDi BX-U / BX-D",
           debit: "1G",
           distance: "10–40 km",
           lambda: "Tx/Rx 1310/1550 nm",
-          fibre: language === 'fr' ? "Monomode (1 fibre)" : "Single-mode (1 fiber)",
-          usage: language === 'fr' ? "Économie de fibre, accès entreprise" : "Fiber economy, enterprise access",
+          fibre: t('comparison.fiber.singleMode1fiber'),
+          usage: t('comparison.usage.fiberEconomyAccess'),
         },
         {
           type: "SFP CWDM",
           debit: "1G",
           distance: "40–80 km",
           lambda: "1270–1610 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "CWDM Multiplexing, regional backbone",
         },
         {
@@ -126,36 +131,32 @@ const ComparisonTable: React.FC = () => {
           debit: "1G",
           distance: "40–80+ km",
           lambda: "C-band 100 GHz",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "DWDM Backbone, operator transport",
         },
         {
           type: "SFP cuivre RJ45",
           debit: "10/100/1000M",
           distance: "100 m",
-          lambda: language === 'fr' ? "Cuivre" : "Copper",
+          lambda: t('comparison.fiber.copper'),
           fibre: "Cat5e/6/7",
-          usage: language === 'fr' ? "Connexion cuivre vers switches/serveurs" : "Copper connection to switches/servers",
+          usage: t('comparison.usage.copperConnection'),
         },
       ],
     },
     "SFP+": {
-      title: language === 'fr' ? "SFP+ 10G – Détails des variantes" : "SFP+ 10G – Variant Details",
-      subtitle: language === 'fr'
-        ? "Modules 10G pour uplinks, anneaux Metro et agrégation. Large choix de distances."
-        : "10G modules for uplinks, Metro rings and aggregation. Wide choice of distances.",
-      ctaLabel: language === 'fr' ? "Voir tous les modules SFP+ 10G" : "View all SFP+ 10G modules",
+      title: t('comparison.sfpPlus.title'),
+      subtitle: t('comparison.sfpPlus.subtitle'),
+      ctaLabel: t('comparison.sfpPlus.cta'),
       ctaHref: "/collections/sfp-plus-10g",
-      columns: language === 'fr'
-        ? ["Type", "Débit", "Distance", "Longueur d’onde", "Fibre", "Usage typique"]
-        : ["Type", "Speed", "Distance", "Wavelength", "Fiber", "Typical usage"],
+      columns,
       rows: [
         {
           type: "SFP+ 10GBASE-SR",
           debit: "10G",
           distance: "300 m",
           lambda: "850 nm",
-          fibre: language === 'fr' ? "Multimode" : "Multimode",
+          fibre: t('comparison.fiber.multimode'),
           usage: "Datacenter, TOR/Leaf",
         },
         {
@@ -163,7 +164,7 @@ const ComparisonTable: React.FC = () => {
           debit: "10G",
           distance: "10 km",
           lambda: "1310 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "10G Uplinks, short-distance Metro",
         },
         {
@@ -171,53 +172,49 @@ const ComparisonTable: React.FC = () => {
           debit: "10G",
           distance: "40 km",
           lambda: "1550 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
-          usage: language === 'fr' ? "Anneaux Metro, collecte opérateur" : "Metro rings, operator collection",
+          fibre: t('comparison.fiber.singleMode'),
+          usage: t('comparison.usage.metroRings'),
         },
         {
           type: "SFP+ 10GBASE-ZR",
           debit: "10G",
           distance: "80 km",
           lambda: "1550 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
-          usage: language === 'fr' ? "Longue distance sans amplification" : "Long distance without amplification",
+          fibre: t('comparison.fiber.singleMode'),
+          usage: t('comparison.usage.longDistanceNoAmplification'),
         },
         {
           type: "SFP+ BiDi",
           debit: "10G",
           distance: "10–40 km",
           lambda: "Tx/Rx 1270/1330 nm",
-          fibre: language === 'fr' ? "Monomode (1 fibre)" : "Single-mode (1 fiber)",
-          usage: language === 'fr' ? "Économie de fibre, backhaul" : "Fiber economy, backhaul",
+          fibre: t('comparison.fiber.singleMode1fiber'),
+          usage: t('comparison.usage.fiberEconomyBackhaul'),
         },
         {
           type: "SFP+ CWDM/DWDM",
           debit: "10G",
           distance: "40–80+ km",
           lambda: "CWDM 1270–1610 / DWDM C-band",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "10G transport on CWDM/DWDM MUX",
         },
         {
           type: "SFP+ DAC / AOC",
           debit: "10G",
           distance: "0,5–10 m",
-          lambda: language === 'fr' ? "Cuivre / Fibre active" : "Copper / Active Fiber",
+          lambda: t('comparison.fiber.copperActiveFiber'),
           fibre: "Twinax / Fiber",
-          usage: language === 'fr' ? "Connexions courtes switch–serveur" : "Short switch-server connections",
+          usage: t('comparison.usage.shortSwitchServer'),
         },
       ],
     },
     QSFP: {
-      title: language === 'fr' ? "QSFP / QSFP28 – Détails 40G / 100G" : "QSFP / QSFP28 – 40G / 100G Details",
-      subtitle: language === 'fr'
-        ? "Modules haute densité pour architectures spine/leaf et liens cœur de réseau."
-        : "High-density modules for spine/leaf architectures and core network links.",
-      ctaLabel: language === 'fr' ? "Voir tous les modules QSFP 40/100G" : "View all QSFP 40/100G modules",
+      title: t('comparison.qsfp.title'),
+      subtitle: t('comparison.qsfp.subtitle'),
+      ctaLabel: t('comparison.qsfp.cta'),
       ctaHref: "/collections/qsfp",
-      columns: language === 'fr'
-        ? ["Type", "Débit", "Distance", "Longueur d’onde", "Fibre", "Usage typique"]
-        : ["Type", "Speed", "Distance", "Wavelength", "Fiber", "Typical usage"],
+      columns,
       rows: [
         {
           type: "QSFP+ 40GBASE-SR4",
@@ -232,7 +229,7 @@ const ComparisonTable: React.FC = () => {
           debit: "40G",
           distance: "10 km",
           lambda: "4× 1310 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "Aggregation, DC–DC links",
         },
         {
@@ -248,37 +245,33 @@ const ComparisonTable: React.FC = () => {
           debit: "100G",
           distance: "10 km",
           lambda: "4× 1310 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
-          usage: language === 'fr' ? "Cœur de réseau entreprise/opérateur" : "Enterprise/operator core network",
+          fibre: t('comparison.fiber.singleMode'),
+          usage: t('comparison.usage.enterpriseOperatorCore'),
         },
         {
           type: "QSFP28 CWDM4 / PSM4",
           debit: "100G",
           distance: "2–10 km",
           lambda: "4× 1310 nm / CWDM",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "Optimized 100G DC interconnect",
         },
         {
           type: "QSFP+ / QSFP28 DAC / AOC",
           debit: "40/100G",
           distance: "0,5–5 m",
-          lambda: language === 'fr' ? "Cuivre / Fibre active" : "Copper / Active Fiber",
+          lambda: t('comparison.fiber.copperActiveFiber'),
           fibre: "Twinax / Fiber",
           usage: "Internal rack/leaf–spine connections",
         },
       ],
     },
     "QSFP-DD": {
-      title: language === 'fr' ? "QSFP-DD – Détails variants 200/400G" : "QSFP-DD – 200/400G Variant Details",
-      subtitle: language === 'fr'
-        ? "Modules pour architectures 200G/400G en datacenter et backbone opérateur."
-        : "Modules for 200G/400G architectures in datacenter and operator backbone.",
-      ctaLabel: language === 'fr' ? "Voir tous les modules QSFP-DD 400G" : "View all QSFP-DD 400G modules",
+      title: t('comparison.qsfpDd.title'),
+      subtitle: t('comparison.qsfpDd.subtitle'),
+      ctaLabel: t('comparison.qsfpDd.cta'),
       ctaHref: "/collections/qsfp-dd",
-      columns: language === 'fr'
-        ? ["Type", "Débit", "Distance", "Longueur d’onde", "Fibre", "Usage typique"]
-        : ["Type", "Speed", "Distance", "Wavelength", "Fiber", "Typical usage"],
+      columns,
       rows: [
         {
           type: "QSFP-DD 400GBASE-SR8",
@@ -286,14 +279,14 @@ const ComparisonTable: React.FC = () => {
           distance: "70–100 m",
           lambda: "850 nm",
           fibre: "MPO multimode (8×50G)",
-          usage: language === 'fr' ? "Cœur de datacenter courte distance" : "DC core short distance",
+          usage: t('comparison.usage.dcCoreShort'),
         },
         {
           type: "QSFP-DD 400GBASE-DR4",
           debit: "400G",
           distance: "500 m",
           lambda: "1310 nm",
-          fibre: language === 'fr' ? "Monomode (4×100G)" : "Single-mode (4×100G)",
+          fibre: t('comparison.fiber.singleMode4x100g'),
           usage: "400G ToR–spine link",
         },
         {
@@ -301,7 +294,7 @@ const ComparisonTable: React.FC = () => {
           debit: "400G",
           distance: "2 km",
           lambda: "4× 1310 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "Short-distance DC interconnect",
         },
         {
@@ -309,16 +302,16 @@ const ComparisonTable: React.FC = () => {
           debit: "400G",
           distance: "10 km",
           lambda: "4× 1310 nm",
-          fibre: language === 'fr' ? "Monomode" : "Single-mode",
+          fibre: t('comparison.fiber.singleMode'),
           usage: "IP/MPLS 400G Backbone",
         },
         {
           type: "QSFP-DD breakouts",
           debit: "4×100G or 8×50G",
-          distance: language === 'fr' ? "Selon variante" : "Depending on variant",
-          lambda: language === 'fr' ? "Selon modèle" : "Depending on model",
-          fibre: language === 'fr' ? "Monomode ou multimode" : "Single-mode or multimode",
-          usage: language === 'fr' ? "Migration et désagrégation de liens 400G" : "Migration and disaggregation of 400G links",
+          distance: t('comparison.usage.dependingOnVariant'),
+          lambda: t('comparison.usage.dependingOnModel'),
+          fibre: t('comparison.fiber.singleModeOrMultimode'),
+          usage: t('comparison.usage.migration400g'),
         },
       ],
     },
@@ -329,12 +322,10 @@ const ComparisonTable: React.FC = () => {
       <div className="container mx-auto px-6">
         <div className="text-center mb-16 scroll-reveal">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            {language === 'fr' ? "Comparatif des " : "Compare "} <span className="text-gradient">{language === 'fr' ? "formats de modules" : "Module Formats"}</span>
+            {t('comparison.title')} <span className="text-gradient">{t('comparison.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            {language === 'fr'
-              ? "Cliquez sur un format (SFP, SFP+, QSFP, QSFP-DD) pour basculer vers une vue détaillée avec toutes les variantes disponibles."
-              : "Click on a format (SFP, SFP+, QSFP, QSFP-DD) to switch to a detailed view with all available variants."}
+            {t('comparison.subtitle')}
           </p>
         </div>
 
@@ -354,7 +345,7 @@ const ComparisonTable: React.FC = () => {
                       <thead>
                         <tr className="bg-gradient-to-r from-primary/5 to-primary/10">
                           <th className="text-left p-6 font-semibold text-base md:text-lg">
-                            {language === 'fr' ? "Caractéristique" : "Feature"}
+                            {t('comparison.feature')}
                           </th>
 
                           <th
@@ -364,7 +355,7 @@ const ComparisonTable: React.FC = () => {
                             <div className="flex flex-col items-center gap-1">
                               <span className="text-primary">SFP</span>
                               <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                {language === 'fr' ? "Accès / 1G" : "Access / 1G"}
+                                {`${t('comparison.access')} / 1G`}
                               </span>
                             </div>
                           </th>
@@ -451,7 +442,7 @@ const ComparisonTable: React.FC = () => {
                           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                             <div>
                               <p className="text-xs uppercase tracking-wide text-primary mb-1">
-                                {language === 'fr' ? "Format sélectionné :" : "Selected format:"} {view}
+                                {t('comparison.selectedFormat')} {view}
                               </p>
                               <h3 className="text-2xl md:text-3xl font-bold mb-2">
                                 {details.title}
@@ -473,7 +464,7 @@ const ComparisonTable: React.FC = () => {
                                 onClick={() => setView("comparison")}
                                 className="text-xs text-muted-foreground hover:text-primary underline-offset-2 hover:underline"
                               >
-                                {language === 'fr' ? "← Revenir au comparatif global" : "← Back to global comparison"}
+                                {t('comparison.backToComparison')}
                               </button>
                             </div>
                           </div>
@@ -528,9 +519,7 @@ const ComparisonTable: React.FC = () => {
 
             <div className="px-6 py-4 border-t border-border bg-background/60 text-xs md:text-sm text-muted-foreground">
               <p>
-                {language === 'fr'
-                  ? "Les valeurs indiquées sont des ordres de grandeur typiques. Chaque référence peut exister avec différentes options (températures étendues, coding multi-constructeurs, etc.). Pour un dimensionnement précis, envoyez-nous simplement la référence de votre équipement et la distance : nous vous orientons vers le bon module."
-                  : "The values indicated are typical magnitudes. Each reference may exist with different options (extended temperatures, multi-vendor coding, etc.). For precise dimensioning, simply send us your equipment reference and the distance: we will guide you to the right module."}
+                {t('comparison.disclaimer')}
               </p>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { translations, type Language } from '@/lib/i18n';
 
 interface LanguageContextType {
@@ -11,38 +11,43 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
     const [language, setLanguageState] = useState<Language>(() => {
-        // Check localStorage first
         const saved = localStorage.getItem('vaonix-language');
-        if (saved === 'fr' || saved === 'en') return saved;
+        if (saved === 'fr' || saved === 'en') return saved as Language;
 
-        // Check browser language
         const browserLang = navigator.language.toLowerCase();
-        if (browserLang.startsWith('fr')) return 'fr';
-
-        // Default to French
-        return 'fr';
+        return browserLang.startsWith('fr') ? 'fr' : 'en';
     });
 
-    const setLanguage = (lang: Language) => {
+    const setLanguage = useCallback((lang: Language) => {
         setLanguageState(lang);
         localStorage.setItem('vaonix-language', lang);
-        document.documentElement.lang = lang;
-    };
+    }, []);
 
-    const t = (path: string): string => {
+    const t = useCallback((path: string): string => {
+        // Sécurité contre les erreurs de type t(undefined) ou t(null)
+        if (!path) return '';
+
+        // Si l'application essaie de traduire la variable 'language' elle-même
+        if (path === 'fr' || path === 'en' || path === 'language') return path;
+
         const keys = path.split('.');
         let value: any = translations[language];
 
         for (const key of keys) {
-            value = value?.[key];
-            if (value === undefined) {
-                console.warn(`Translation missing for key: ${path} in language: ${language}`);
+            if (value && typeof value === 'object' && key in value) {
+                value = value[key];
+            } else {
+                // En cas de clé manquante, on affiche la clé mais on évite de spammer la console
+                // si c'est une clé connue pour être problématique
+                if (!path.includes('language')) {
+                    console.warn(`[i18n] Missing: ${path} in ${language}`);
+                }
                 return path;
             }
         }
 
-        return value as string;
-    };
+        return typeof value === 'string' ? value : path;
+    }, [language]);
 
     useEffect(() => {
         document.documentElement.lang = language;

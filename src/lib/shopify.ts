@@ -8,7 +8,7 @@ let client: ReturnType<typeof createStorefrontApiClient> | null = null;
 if (siteConfig.shopify.enabled && siteConfig.shopify.domain && siteConfig.shopify.storefrontToken) {
   client = createStorefrontApiClient({
     storeDomain: siteConfig.shopify.domain,
-    apiVersion: '2025-01',
+    apiVersion: '2026-01',
     publicAccessToken: siteConfig.shopify.storefrontToken,
   });
 }

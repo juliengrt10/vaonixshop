@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ShoppingCart, Shield, Award, Truck, Clock, Phone, ChevronRight } from 'lucide-react';
+import { ShoppingCart, Shield, Award, Truck, Clock, Phone, ChevronRight, FileText, Mail, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import productsData from '@/config/products.example.json';
 import { trackViewItem, trackAddToCart } from '@/lib/analytics';
@@ -19,7 +19,7 @@ import { useShopifyProduct } from '@/hooks/useShopifyProducts';
 import { useCart } from '@/context/CartContext';
 import { mapShopifyToUnified, mapMockToUnified, type UnifiedProduct } from '@/lib/productMapper';
 import { formatPrice } from '@/lib/utils';
-import { COMPATIBILITY_OPTIONS, DWDM_CHANNELS, CWDM_WAVELENGTHS } from '@/config/categories';
+import { COMPATIBILITY_OPTIONS } from '@/config/categories';
 import { parseProductSpecs } from '@/lib/product-parser';
 import { DynamicProductImage } from '@/components/DynamicProductImage';
 import { siteConfig } from '@/config/site';
@@ -32,7 +32,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedCompatibility, setSelectedCompatibility] = useState<string>('');
   const [selectedTemperature, setSelectedTemperature] = useState<string>('standard');
-  const [selectedDWDMChannel, setSelectedDWDMChannel] = useState<string>('');
+  const [datasheetExists, setDatasheetExists] = useState<boolean | null>(null);
 
   const { product: shopifyProduct, loading: shopifyLoading } = useShopifyProduct(handle || '');
   const { addToCart, isEnabled: cartEnabled } = useCart();
@@ -52,6 +52,39 @@ export default function ProductDetailPage() {
     }
   }, [handle, shopifyProduct]);
 
+  // LOGIQUE DE VARIANTES DYNAMIQUES
+  const selectedVariant = useMemo(() => {
+    if (!shopifyProduct || !selectedCompatibility) return null;
+
+    return shopifyProduct.variants.nodes.find((variant: any) => {
+      const isCompatMatch = variant.selectedOptions.some(
+        (opt: any) => opt.value === selectedCompatibility
+      );
+      const isTempMatch = variant.selectedOptions.some(
+        (opt: any) => opt.value.toLowerCase().includes(selectedTemperature.toLowerCase())
+      );
+      return isCompatMatch && isTempMatch;
+    });
+  }, [shopifyProduct, selectedCompatibility, selectedTemperature]);
+
+  const displayPrice = selectedVariant ? parseFloat(selectedVariant.price.amount) : (product?.price || 0);
+  const displayPN = selectedVariant?.sku || product?.pn || '-';
+
+  // VERIFICATION DYNAMIQUE DE LA DATASHEET
+  useEffect(() => {
+    if (displayPN && displayPN !== '-') {
+      setDatasheetExists(null); // Reset l'état pendant le check
+      const url = `https://cdn.shopify.com/s/files/1/0737/6833/7703/files/datasheet-${displayPN}.pdf`;
+
+      fetch(url, { method: 'HEAD' })
+        .then(res => setDatasheetExists(res.ok))
+        .catch(() => setDatasheetExists(false));
+    }
+  }, [displayPN]);
+
+  const datasheetUrl = `https://cdn.shopify.com/s/files/1/0737/6833/7703/files/datasheet-${displayPN}.pdf`;
+  const mailtoLink = `mailto:support@infractive.fr?subject=${language === 'fr' ? 'Demande de datasheet' : 'Datasheet request'} - ${displayPN}&body=${language === 'fr' ? 'Bonjour, je souhaiterais recevoir la fiche technique pour la référence suivante' : 'Hello, I would like to receive the datasheet for the following reference'} : ${displayPN}.`;
+
   const specs = useMemo(() => product ? parseProductSpecs(product.title) : null, [product]);
 
   if (shopifyLoading && !product) {
@@ -67,14 +100,16 @@ export default function ProductDetailPage() {
   const handleAddToCart = async () => {
     if (!cartEnabled || !product) return;
     try {
-      await addToCart(product.id, 1, {
-        id: product.id,
+      const variantId = selectedVariant?.id || product.id;
+      await addToCart(variantId, 1, {
+        id: variantId,
         title: product.title,
-        price: product.price,
+        price: displayPrice,
         image: product.images[0],
         compatibility: selectedCompatibility
       });
-      toast({ title: language === 'fr' ? "Ajouté au panier" : "Added to cart" });
+      toast({ title: t('shopify.addedToCart') });
+      trackAddToCart(variantId, product.title, displayPrice);
     } catch (error) {
       toast({ title: "Error", variant: "destructive" });
     }
@@ -99,41 +134,63 @@ export default function ProductDetailPage() {
           <section className="py-16">
             <div className="container mx-auto px-4">
               <div className="grid lg:grid-cols-2 gap-12">
-                <div className="aspect-square rounded-xl overflow-hidden bg-secondary/20 relative group">
+                {/* Image Produit */}
+                <div className="aspect-square rounded-xl overflow-hidden bg-secondary/20 relative group border border-border/50">
                   <DynamicProductImage
                     product={{ title: product.title, handle: product.handle, specs: { ...specs, wavelength: product.wavelength } }}
                     className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
 
+                {/* Infos Produit */}
                 <div className="space-y-6">
                   <div>
                     <Badge className="mb-3">{product.platform}</Badge>
-                    <h1 className="text-3xl lg:text-4xl font-heading font-bold mb-2 uppercase">{product.title}</h1>
-                    <p className="text-muted-foreground text-lg">PN: <span className="font-mono font-semibold">{product.pn}</span></p>
+                    <h1 className="text-3xl lg:text-4xl font-heading font-bold mb-2 uppercase tracking-tighter">{product.title}</h1>
+                    <p className="text-muted-foreground text-lg">
+                      REF: <span className="font-mono font-bold text-foreground">{displayPN}</span>
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-4 pb-6 border-b">
-                    <div className="text-3xl font-bold text-primary">
-                      {formatPrice(product.price)}€ <span className="text-sm font-normal text-muted-foreground uppercase">HT</span>
+                  <div className="flex flex-col pb-6 border-b space-y-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-4xl font-bold text-primary">
+                        {formatPrice(displayPrice)}
+                      </span>
+                      <span className="text-lg font-semibold text-muted-foreground">{t('products.delivery.exclTaxLabel')}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <span className="text-lg font-medium">
+                        {formatPrice(displayPrice * 1.20)}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest bg-secondary/20 px-1.5 py-0.5 rounded text-foreground">
+                        {t('products.delivery.inclTaxLabel')}
+                      </span>
+                      <span className="text-xs italic">({t('products.delivery.inclVat20')})</span>
                     </div>
                   </div>
 
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-bold mb-2 uppercase tracking-tight">Codage Compatibilité</label>
+                      <label className="block text-sm font-bold mb-2 uppercase tracking-tight">{t('products.delivery.compatibilityCoding')}</label>
                       <Select value={selectedCompatibility} onValueChange={setSelectedCompatibility}>
-                        <SelectTrigger className="w-full h-12"><SelectValue placeholder="..." /></SelectTrigger>
+                        <SelectTrigger className="w-full h-12 border-2 focus:ring-primary">
+                          <SelectValue placeholder={t('products.delivery.selectBrand')} />
+                        </SelectTrigger>
                         <SelectContent>
-                          {COMPATIBILITY_OPTIONS.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
+                          {COMPATIBILITY_OPTIONS.map(opt => (
+                            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-bold mb-2 uppercase tracking-tight">Gamme de Température</label>
+                      <label className="block text-sm font-bold mb-2 uppercase tracking-tight">{t('products.delivery.temperatureRange')}</label>
                       <Select value={selectedTemperature} onValueChange={setSelectedTemperature}>
-                        <SelectTrigger className="w-full h-12"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="w-full h-12 border-2">
+                          <SelectValue />
+                        </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="standard">0°C ~ +70°C (Standard)</SelectItem>
                           <SelectItem value="industrial">-40°C ~ +85°C (Industriel)</SelectItem>
@@ -142,39 +199,60 @@ export default function ProductDetailPage() {
                     </div>
                   </div>
 
-                  <div className="pt-6">
-                    <Button onClick={handleAddToCart} size="lg" className="w-full h-14 bg-slate-900 font-bold uppercase tracking-widest text-white" disabled={!selectedCompatibility}>
+                  <div className="pt-6 space-y-4">
+                    <Button
+                      onClick={handleAddToCart}
+                      size="lg"
+                      className="w-full h-14 bg-slate-900 font-bold uppercase tracking-widest text-white hover:bg-primary transition-colors"
+                      disabled={!selectedCompatibility}
+                    >
                       <ShoppingCart className="mr-2 h-5 w-5" /> {t('products.addToCart')}
                     </Button>
+
+                    {/* BLOC DATASHEET AVEC GESTION D'ERREUR */}
+                    {displayPN !== '-' && (
+                      <div className="w-full">
+                        {datasheetExists === null ? (
+                          <div className="w-full h-12 flex items-center justify-center text-muted-foreground border-2 rounded-md border-dashed">
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            {t('products.delivery.checking')}
+                          </div>
+                        ) : datasheetExists ? (
+                          <Button variant="outline" className="w-full h-12 border-2 font-bold uppercase tracking-tight group" asChild>
+                            <a href={datasheetUrl} target="_blank" rel="noopener noreferrer">
+                              <FileText className="mr-2 h-5 w-5 text-red-600 group-hover:scale-110 transition-transform" />
+                              {t('products.delivery.datasheetPdf')}
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button variant="ghost" className="w-full h-auto py-3 border-2 border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800 transition-colors flex flex-col gap-1 items-center shadow-sm" asChild>
+                            <a href={mailtoLink}>
+                              <div className="flex items-center font-bold uppercase tracking-tight">
+                                <Mail className="mr-2 h-5 w-5" />
+                                {t('products.delivery.datasheetUnavailable')}
+                              </div>
+                              <span className="text-[10px] lowercase font-normal italic">
+                                {t('products.delivery.datasheetContact')}
+                              </span>
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-3 gap-4 mt-8">
                       <div className="flex flex-col items-center text-center p-3 rounded-lg bg-secondary/10 border border-border/50">
                         <Shield className="h-6 w-6 mb-2 text-primary" />
-                        <span className="text-[10px] font-bold uppercase">Garantie 5 ans</span>
+                        <span className="text-[10px] font-bold uppercase">{t('products.delivery.warranty5years')}</span>
                       </div>
                       <div className="flex flex-col items-center text-center p-3 rounded-lg bg-secondary/10 border border-border/50">
                         <Truck className="h-6 w-6 mb-2 text-primary" />
-                        <span className="text-[10px] font-bold uppercase">
-                          {language === 'fr' ? 'Expédition 48h si en stock' : 'Shipped in 48h if in stock'}
-                        </span>
+                        <span className="text-[10px] font-bold uppercase">{t('products.delivery.shipping48h')}</span>
                       </div>
                       <div className="flex flex-col items-center text-center p-3 rounded-lg bg-secondary/10 border border-border/50">
                         <Award className="h-6 w-6 mb-2 text-primary" />
-                        <span className="text-[10px] font-bold uppercase">Expert Support</span>
+                        <span className="text-[10px] font-bold uppercase">{t('products.delivery.labTested')}</span>
                       </div>
-                    </div>
-
-                    <div className="mt-8 flex items-center justify-between p-4 rounded-lg border border-primary/20 bg-primary/5">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white rounded-full shadow-sm"><Phone className="h-5 w-5 text-primary" /></div>
-                        <div>
-                          <p className="text-sm font-bold text-foreground">Besoin d'aide ?</p>
-                          <p className="text-xs text-muted-foreground">Experts techniques dispo</p>
-                        </div>
-                      </div>
-                      <Button variant="outline" size="sm" className="bg-white font-bold" asChild>
-                        <a href={`tel:${siteConfig.contact.phone}`}>{siteConfig.contact.phone}</a>
-                      </Button>
                     </div>
                   </div>
                 </div>
@@ -185,9 +263,9 @@ export default function ProductDetailPage() {
           <section className="mt-16 bg-muted/20 py-16">
             <div className="container mx-auto px-4">
               <h2 className="text-2xl font-bold border-b-2 border-primary w-fit pb-2 mb-8 uppercase tracking-tight">
-                {language === 'fr' ? 'Spécifications Techniques' : 'Technical Specifications'}
+                {t('products.techSpecsTitle')}
               </h2>
-              <Card className="border-none shadow-sm">
+              <Card className="border-none shadow-sm overflow-hidden">
                 <CardContent className="p-0">
                   <Table>
                     <TableBody>
@@ -206,6 +284,10 @@ export default function ProductDetailPage() {
                       <TableRow>
                         <TableCell className="font-bold uppercase text-[10px] text-slate-400 bg-muted/30">{t('products.specs.media')}</TableCell>
                         <TableCell className="font-bold">{specs?.media || '-'}</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="font-bold uppercase text-[10px] text-slate-400 bg-muted/30">{t('products.delivery.connector')}</TableCell>
+                        <TableCell className="font-bold">{specs?.connector || 'LC Duplex'}</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ShoppingCart, Eye, Search, ChevronDown, X } from 'lucide-react';
+import { ShoppingCart, Eye, Search, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import productsData from '@/config/products.example.json';
 import { toggleParamMulti, getParamArray } from '@/lib/urlState';
@@ -18,6 +18,7 @@ import { useShopifyProducts } from '@/hooks/useShopifyProducts';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useCart } from '@/context/CartContext';
 import { DynamicProductImage } from '@/components/DynamicProductImage';
+import { useLanguage } from '@/context/LanguageContext';
 
 // --- TYPES ---
 interface UnifiedProduct {
@@ -86,6 +87,31 @@ function mapShopifyToUnified(p: any): UnifiedProduct {
   };
 }
 
+// Score de pertinence : favorise les transceivers optiques courants, relègue DAC/AOC
+function getRelevanceScore(product: UnifiedProduct): number {
+  const title = product.title.toUpperCase();
+  const isDacAoc = title.includes('DAC') || title.includes('AOC') || title.includes('TWINAX');
+  if (isDacAoc) return 0; // DAC/AOC toujours en bas
+
+  let score = 10; // base optique
+
+  // Bonus par débit (du plus courant au plus rare)
+  if (product.speed === '100G') score += 50;
+  else if (product.speed === '10G') score += 45;
+  else if (product.speed === '25G') score += 40;
+  else if (product.speed === '40G') score += 30;
+  else if (product.speed === '400G') score += 25;
+  else if (product.speed === '1G') score += 20;
+
+  // Bonus par technologie (SR/LR = plus communs)
+  if (title.includes('LR4') || title.includes('LR')) score += 20;
+  else if (title.includes('SR4') || title.includes('SR')) score += 15;
+  else if (title.includes('ER') || title.includes('ZR')) score += 10;
+  else if (title.includes('CWDM') || title.includes('DWDM')) score += 5;
+
+  return score;
+}
+
 const FILTER_CONFIG = {
   ff: { title: 'Form Factor', options: ['QSFP-DD', 'QSFP28', 'QSFP+', 'SFP28', 'SFP+', 'SFP', 'XFP'] },
   rate: { title: 'Débit', options: ['400G', '100G', '40G', '25G', '10G', '8G', '1G'] },
@@ -96,8 +122,9 @@ const FILTER_CONFIG = {
 export default function ProductsListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { addToCart, openCart } = useCart();
+  const { t, language } = useLanguage();
   const searchQuery = searchParams.get('q') || '';
-  const sortBy = searchParams.get('sort') || 'title';
+  const sortBy = searchParams.get('sort') || 'relevance';
 
   const activeFilters = {
     ff: getParamArray(searchParams, 'ff'),
@@ -158,7 +185,11 @@ export default function ProductsListPage() {
     return [...results].sort((a, b) => {
       if (sortBy === 'price-asc') return a.price - b.price;
       if (sortBy === 'price-desc') return b.price - a.price;
-      return a.title.localeCompare(b.title);
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      // Default: relevance — optiques courants devant, DAC/AOC derrière
+      const scoreDiff = getRelevanceScore(b) - getRelevanceScore(a);
+      if (scoreDiff !== 0) return scoreDiff;
+      return a.title.localeCompare(b.title); // Secondaire : alphabétique
     });
   }, [shopifyProducts, activeFilters, searchQuery, sortBy]);
 
@@ -170,19 +201,19 @@ export default function ProductsListPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Helmet><title>Catalogue Vaonix</title></Helmet>
+      <Helmet><title>{t('products.list.allProducts')} | Vaonix</title></Helmet>
       <Header />
 
       <main className="pt-20">
         <div className="bg-slate-50 border-b py-8">
           <div className="container mx-auto px-4 flex justify-between items-end">
             <div>
-              <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Catalogue Transceivers</h1>
-              <p className="text-slate-500 text-sm font-bold">{processedProducts.length} références disponibles</p>
+              <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">{t('products.list.allProducts')}</h1>
+              <p className="text-slate-500 text-sm font-bold">{processedProducts.length} {t('products.found')}</p>
             </div>
             {Object.values(activeFilters).some(a => a.length > 0) && (
               <Button variant="link" onClick={() => setSearchParams(new URLSearchParams())} className="text-brand p-0 h-auto font-black text-xs">
-                RÉINITIALISER TOUT
+                {t('products.clearAll').toUpperCase()}
               </Button>
             )}
           </div>
@@ -194,7 +225,7 @@ export default function ProductsListPage() {
             <div className="relative w-full lg:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
               <Input
-                placeholder="Référence PN..."
+                placeholder={t('products.search')}
                 value={searchQuery}
                 onChange={(e) => {
                   const next = new URLSearchParams(searchParams);
@@ -241,13 +272,14 @@ export default function ProductsListPage() {
                 next.set('sort', v);
                 setSearchParams(next);
               }}>
-                <SelectTrigger className="w-40 h-10 border-slate-200 font-bold text-slate-600 text-xs">
-                  <SelectValue placeholder="Trier" />
+                <SelectTrigger className="w-44 h-10 border-slate-200 font-bold text-slate-600 text-xs">
+                  <SelectValue placeholder={t('products.sortBy')} />
                 </SelectTrigger>
                 <SelectContent className="bg-white">
-                  <SelectItem value="title">Nom A-Z</SelectItem>
-                  <SelectItem value="price-asc">Prix Croissant</SelectItem>
-                  <SelectItem value="price-desc">Prix Décroissant</SelectItem>
+                  <SelectItem value="relevance">{t('products.sort.relevance')}</SelectItem>
+                  <SelectItem value="title">{t('products.sort.nameAZ')}</SelectItem>
+                  <SelectItem value="price-asc">{t('products.sort.priceAsc')}</SelectItem>
+                  <SelectItem value="price-desc">{t('products.sort.priceDesc')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -260,10 +292,10 @@ export default function ProductsListPage() {
             <Table>
               <TableHeader className="bg-slate-50/50">
                 <TableRow className="text-[10px] uppercase tracking-widest text-slate-400 font-black">
-                  <TableHead className="w-24 pl-6 py-6 text-center">Format</TableHead>
-                  <TableHead>Produit / Référence</TableHead>
-                  <TableHead className="hidden lg:table-cell">Spécifications</TableHead>
-                  <TableHead className="text-right pr-6">Tarif HT</TableHead>
+                  <TableHead className="w-24 pl-6 py-6 text-center">{t('products.specs.format')}</TableHead>
+                  <TableHead>{t('products.list.table.product')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t('products.list.table.specifications')}</TableHead>
+                  <TableHead className="text-right pr-6">{t('products.list.table.priceStock')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -285,16 +317,19 @@ export default function ProductsListPage() {
                       </TableCell>
                       <TableCell className="hidden lg:table-cell">
                         <div className="flex gap-4 text-[11px] font-bold uppercase text-slate-500">
-                          <div className="flex flex-col"><span className="text-[9px] text-slate-300">Débit</span><span className="text-slate-800">{product.speed}</span></div>
+                          <div className="flex flex-col"><span className="text-[9px] text-slate-300">{t('products.specs.speed').replace(':', '')}</span><span className="text-slate-800">{product.speed}</span></div>
                           <div className="w-px h-6 bg-slate-100"></div>
-                          <div className="flex flex-col"><span className="text-[9px] text-slate-300">Portée</span><span className="text-slate-800">{product.range}</span></div>
+                          <div className="flex flex-col"><span className="text-[9px] text-slate-300">{t('products.specs.range').replace(':', '')}</span><span className="text-slate-800">{product.range}</span></div>
                           <div className="w-px h-6 bg-slate-100"></div>
-                          <div className="flex flex-col"><span className="text-[9px] text-slate-300">Format</span><span className="text-slate-800">{product.form_factor}</span></div>
+                          <div className="flex flex-col"><span className="text-[9px] text-slate-300">{t('products.specs.format').replace(':', '')}</span><span className="text-slate-800">{product.form_factor}</span></div>
                         </div>
                       </TableCell>
                       <TableCell className="text-right pr-6">
                         <div className="flex flex-col items-end gap-2">
-                          <span className="text-xl font-black text-slate-900 tracking-tighter">{product.price.toFixed(2)} €</span>
+                          <div className="flex flex-col items-end">
+                            <span className="text-xl font-black text-slate-900 tracking-tighter">{product.price.toFixed(2)} € <span className="text-[10px] font-bold text-slate-400">{t('common.exclTax')}</span></span>
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tighter">{(product.price * 1.2).toFixed(2)} € {t('common.inclTax')}</span>
+                          </div>
                           <div className="flex gap-2">
                             <Button size="icon" variant="ghost" className="h-9 w-9 text-slate-300 hover:text-brand" asChild>
                               <Link to={`/produit/${product.handle}`}><Eye className="h-4 w-4" /></Link>
@@ -311,7 +346,7 @@ export default function ProductsListPage() {
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={4} className="h-64 text-center font-bold text-slate-300 italic">Aucun module trouvé pour cette sélection.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="h-64 text-center font-bold text-slate-300 italic">{t('products.infiniteScroll.complete')}</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
