@@ -11,6 +11,7 @@ import { ErrorFallback } from "@/components/ErrorFallback";
 import { toast } from "sonner";
 import { BackToTop } from "@/components/BackToTop";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { Analytics } from "@vercel/analytics/react";
 import Index from "./pages/Index";
 
 // Lazy load des pages non critiques
@@ -74,6 +75,7 @@ const App = () => (
             </Suspense>
             <BackToTop />
           </BrowserRouter>
+          <Analytics />
         </ErrorBoundary>
       </TooltipProvider>
     </LanguageProvider>
